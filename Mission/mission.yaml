@@ -1,0 +1,30 @@
+{
+  "title": "Operation Lake Monster",
+  "reward": 5,
+  "stops": [
+    "Track detective",
+    "Monster menu",
+    "Sound patrol",
+    "Disguise test",
+    "Witness interview"
+  ],
+  "letters": "CLOWN",
+  "menu": [
+    {
+      "name": "Rename Uncle Actual",
+      "cost": 3
+    },
+    {
+      "name": "Dramatic weather report",
+      "cost": 5
+    },
+    {
+      "name": "Disguise delivery",
+      "cost": 7
+    },
+    {
+      "name": "Mystery package",
+      "cost": 10
+    }
+  ]
+}
