@@ -1,6 +1,17 @@
-# ABP-35 mounting standard
+# ABP-35 module standard
 
-Revision 0.1 · Adopted for prototyping · Physical fit pending
+Revision 0.2 · Adopted for prototyping · Physical fit pending
+
+## What qualifies as a module
+
+A **module** is a complete, independently replaceable assembly. Both requirements apply.
+
+1. **Click to fit.** Push the assembly into its carrier until it positively locks. A front button releases it without tools.
+2. **Plug to connect.** Every external wired connection, including power, data and signals, must use a standardized, detachable connector for that interface. Document the connector family, mating orientation, pinout and applicable electrical ratings so replacements fit the same harness.
+
+A board may use bare leads and screw terminals inside the assembly. Terminate those leads once during assembly. Bring them out to a panel connector or a strain-relieved pigtail with a standard plug. A pluggable terminal block qualifies if the wired plug comes off intact. A fixed terminal strip that requires loosening individual wires during replacement does not qualify.
+
+The mounting click and electrical connection may be separate actions. Blind mating is optional.
 
 ## What stays on the rail
 
@@ -21,7 +32,7 @@ The front quick release is a design requirement. It remains to be prototyped sep
 
 ## Acceptance test
 
-Use a dummy module between two neighbors. Check positive retention, accessible release, controlled travel and independent replacement in under 60 seconds. Repeat with the intended cable routing. After one demonstration, a child should be able to operate the unpowered mockup under supervision.
+Use a dummy module between two neighbors. Check positive retention, accessible release, controlled travel and independent replacement in under 60 seconds. Repeat with the intended harness and power isolated. Unplug the connectors, swap the module and reconnect the same harness without opening the enclosure, loosening a terminal, handling a bare conductor or disturbing either neighbor. After one demonstration, a child should be able to operate the unpowered mockup under supervision.
 
 Keep power hardware on its rated mounts. Isolate electrical connections before service. Mechanical release does not authorize hot swapping.
 
