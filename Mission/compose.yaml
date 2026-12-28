@@ -1,0 +1,12 @@
+services:
+  hq:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      HQ_KEY: ${HQ_KEY:?Set HQ_KEY}
+      DB_PATH: /data/mission.db
+    volumes:
+      - history:/data
+    restart: unless-stopped
+volumes:
+  history:
