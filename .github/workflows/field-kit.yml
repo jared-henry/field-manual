@@ -1,0 +1,100 @@
+name: Field kit
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: field-kit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install publishing tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends pandoc python3-reportlab poppler-utils zbar-tools
+      - name: Build pocket cards and printable manual
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir kit
+          test -s docs/index.md
+          if git grep -nE '^([<=>]{7})( |$)' -- 'docs/*.md'; then exit 1; fi
+          pandoc -f markdown-raw_html-raw_tex -s docs/index.md -o kit/index.html
+          /usr/bin/python3 - <<'PY'
+          from pathlib import Path
+          from subprocess import check_output
+          from reportlab.pdfgen.canvas import Canvas
+          from reportlab.graphics.barcode import createBarcodeDrawing
+          from reportlab.graphics import renderPDF
+          from reportlab.lib import colors
+          from reportlab.lib.styles import getSampleStyleSheet
+          from reportlab.platypus import SimpleDocTemplate, Paragraph, PageBreak
+          from html import escape
+          import json
+
+          root = Path('kit')
+          pages = sorted(Path('docs').rglob('*.md'), key=lambda p:(p.name!='index.md',str(p)))
+          styles = getSampleStyleSheet()
+          styles['BodyText'].fontSize=11
+          styles['BodyText'].leading=15
+          story=[]
+          for path in pages:
+              if path.is_symlink() or any(part.startswith(('_','.')) for part in path.parts): continue
+              args=['pandoc','-f','markdown-raw_html-raw_tex',str(path)]
+              data=json.loads(check_output(args+['-t','json']))
+              blocks,version=data['blocks'],data['pandoc-api-version']
+              assert any(b['t']=='Header' for b in blocks), f'Missing heading in {path}'
+              if story: story.append(PageBreak())
+              story.append(Paragraph('CLOWN COLLEGE   /   FIELD MANUAL',styles['Heading3']))
+              for b in blocks:
+                  if b['t']=='Header':
+                      level=min(3,b['c'][0])
+                      b={'t':'Para','c':b['c'][2]}
+                      style='Heading'+str(level)
+                  else: style='BodyText'
+                  doc={'pandoc-api-version':version,'meta':{},'blocks':[b]}
+                  line=check_output(['pandoc','-f','json','-t','plain','--wrap=none'],input=json.dumps(doc).encode()).decode().strip()
+                  if line: story.append(Paragraph(escape(line).replace('\n','<br/>'),styles[style]))
+          SimpleDocTemplate('kit/manual.pdf',pagesize=(612,792),topMargin=38,bottomMargin=38).build(story)
+          url='https://jared-henry.github.io/field-manual/'
+          c=Canvas('kit/cards.pdf',pagesize=(612,792))
+          qr=createBarcodeDrawing('QR',value=url,width=132,height=132,barLevel='M')
+          for i in range(6):
+              x,y=45+264*(i%2),49+236*(i//2)
+              c.setStrokeColor(colors.HexColor('#233526'))
+              c.roundRect(x,y,258,224,8)
+              c.setFont('Helvetica-Bold',15)
+              c.drawCentredString(x+129,y+194,'CLOWN COLLEGE')
+              renderPDF.draw(qr,c,x+63,y+50)
+              c.setFont('Helvetica-Bold',11)
+              c.drawCentredString(x+129,y+36,'SCAN FOR THE FIELD MANUAL')
+              c.setFont('Helvetica',9)
+              c.drawCentredString(x+129,y+19,url)
+          c.save()
+          PY
+          pdftotext kit/manual.pdf manual.txt
+          grep -q 'FIELD MANUAL' manual.txt
+          pdftoppm -singlefile -scale-to 1400 -png kit/cards.pdf check
+          zbarimg --quiet --raw check.png > codes.txt
+          grep -Fx 'https://jared-henry.github.io/field-manual/' codes.txt
+          (cd kit && sha256sum *.pdf *.html > SHA256SUMS)
+          pdfinfo kit/manual.pdf | grep Pages >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: field-kit-${{ github.sha }}
+          path: kit/
+          if-no-files-found: error
+          retention-days: 30
