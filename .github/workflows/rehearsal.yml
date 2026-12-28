@@ -1,0 +1,25 @@
+name: Mission rehearsal
+on:
+  push:
+    paths: ['Mission/**', '.github/workflows/rehearsal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Mission
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "HQ_KEY=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
+      - run: |
+          docker compose up -d --build
+          python3 test.py
+          curl -fsS localhost:8080/ | grep 'Circus One'
+          docker compose restart
+          RESTART=1 python3 test.py
+      - if: failure()
+        run: docker compose logs
